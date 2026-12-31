@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Lume</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --text: #111111;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --danger: #ef4444;
+      --placeholder: #d1d5db;
+      --radius: 16px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    a, button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      touch-action: manipulation;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    img, video { max-width: 100%; }
+
+    /* Mobile Top Bar */
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .mobile-search {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f3f4f6;
+      border-radius: 999px;
+      padding: 7px 12px;
+      min-width: 0;
+    }
+    .mobile-search input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    /* Layout Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 620px) 320px;
+      justify-content: center;
+      gap: 32px;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 16px;
+      min-height: 100vh;
+    }
+
+    /* Left Sidebar */
+    .sidebar-left {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 12px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 0 10px 24px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.15s;
+      text-align: left;
+    }
+    .nav-item:hover { background: #f3f4f6; }
+    .nav-item.active {
+      background: #111111;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: #111;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .btn-create {
+      margin-top: 20px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+    .btn-create:hover { background: var(--accent-hover); }
+
+    .sidebar-profile {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      transition: background 0.15s;
+      text-align: left;
+    }
+    .sidebar-profile:hover { background: #f3f4f6; }
+    .avatar-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--placeholder);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .profile-meta { flex: 1; min-width: 0; }
+    .profile-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-handle { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Center Feed */
+    .feed-col {
+      padding: 20px 0 calc(84px + var(--safe-bottom));
+      min-width: 0;
+    }
+
+    /* Stories */
+    .stories-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      margin-bottom: 14px;
+    }
+    .stories-card::-webkit-scrollbar { display: none; }
+    .story {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      width: 66px;
+    }
+    .story-ring {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: var(--accent);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .story-ring.self { background: var(--border); }
+    .story-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      background: var(--placeholder);
+      object-fit: cover;
+    }
+    .story-plus {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .story-name {
+      font-size: 11px;
+      font-weight: 500;
+      max-width: 66px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .filter-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .pill.active {
+      background: #111;
+      color: #fff;
+      border-color: #111;
+    }
+    .following-label { font-size: 12px; color: var(--muted); font-weight: 500; flex-shrink: 0; }
+
+    /* Post Card */
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+    .post-author { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .post-avatar-ring {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      padding: 2px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .post-avatar-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--placeholder);
+      object-fit: cover;
+    }
+    .author-name { font-size: 14px; font-weight: 600; }
+    .author-sub { font-size: 12px; color: var(--muted); }
+    .btn-delete-post {
+      font-size: 12px;
+      color: var(--danger);
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .btn-delete-post:hover { background: #fee2e2; }
+
+    .post-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3.4;
+      background: var(--placeholder);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .post-media img, .post-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(17, 17, 17, 0.85);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .video-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,0.12);
+    }
+    .play-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+      pointer-events: none;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 6px;
+    }
+    .action-left { display: flex; align-items: center; gap: 16px; }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      transition: transform 0.1s;
+    }
+    .icon-btn:active { transform: scale(0.88); }
+    .icon-btn.liked svg { fill: var(--danger); stroke: var(--danger); }
+    .icon-btn.saved svg { fill: #111; }
+
+    .post-body { padding: 0 14px 12px; font-size: 14px; word-break: break-word; }
+    .likes-count { font-weight: 600; margin-bottom: 4px; }
+    .caption strong { margin-right: 6px; }
+    .comments-list {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid #f3f4f6;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .comment-item { font-size: 13px; }
+    .comment-item strong { margin-right: 5px; }
+
+    .comment-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid #f3f4f6;
+    }
+    .comment-form input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: transparent;
+      min-width: 0;
+    }
+    .comment-post-btn {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 4px 6px;
+    }
+
+    /* Explore & Profile Views */
+    .explore-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .explore-tile {
+      aspect-ratio: 1 / 1;
+      background: var(--placeholder);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      cursor: zoom-in;
+    }
+    .explore-tile img, .explore-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .tile-video-icon {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(17,17,17,0.75);
+      color: #fff;
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      pointer-events: none;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .profile-avatar-lg {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: var(--placeholder);
+      object-fit: cover;
+      border: 3px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .profile-info { flex: 1; min-width: 180px; }
+    .profile-display { font-size: 19px; font-weight: 700; }
+    .profile-sub { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .profile-bio { font-size: 14px; margin-bottom: 12px; }
+    .profile-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .avatar-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .avatar-preview {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--placeholder);
+      object-fit: cover;
+      border: 2px solid var(--accent);
+    }
+
+    /* Right Sidebar */
+    .sidebar-right {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 16px;
+    }
+    .search-box input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      background: transparent;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .panel-title { font-size: 15px; font-weight: 600; }
+    .panel-link { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+    }
+    .list-meta { flex: 1; min-width: 0; }
+    .list-name { font-size: 13px; font-weight: 600; }
+    .list-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .btn-follow {
+      background: #111;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+    .btn-follow.following { background: #e5e7eb; color: #111; }
+    .btn-outline {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      justify-content: space-around;
+      align-items: center;
+      z-index: 50;
+    }
+    .mob-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 12px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+    }
+    .mob-nav-btn.active { color: #111; font-weight: 700; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 { font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: inherit;
+      background: #fafafa;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #111;
+      font-weight: 600;
+      padding: 13px;
+      border-radius: 999px;
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    .btn-secondary {
+      width: 100%;
+      background: #f3f4f6;
+      color: #111;
+      font-weight: 500;
+      padding: 11px;
+      border-radius: 999px;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    /* FULL-SCREEN MEDIA LIGHTBOX */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.96);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-close {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      z-index: 310;
+      backdrop-filter: blur(6px);
+    }
+    .lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
+    .lightbox-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      max-width: 1100px;
+    }
+    .lightbox-media {
+      max-width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+    .lightbox-caption {
+      color: #f3f4f6;
+      font-size: 14px;
+      text-align: center;
+      max-width: 680px;
+      padding: 0 12px;
+    }
+    .lightbox-caption strong { color: var(--accent); margin-right: 6px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #111;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      max-width: 90vw;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 400;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .app { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; }
+      .sidebar-right { display: none; }
+    }
+    @media (max-width: 720px) {
+      .mobile-header { display: flex; }
+      .app { grid-template-columns: 1fr; padding: 0; gap: 0; }
+      .sidebar-left { display: none; }
+      .mobile-nav { display: flex; }
+      .feed-col { padding: 10px 10px calc(86px + var(--safe-bottom)); }
+      .post-card, .stories-card, .panel, .profile-header { border-radius: 14px; }
+      .modal-backdrop { align-items: end; padding: 0; }
+      .modal {
+        border-radius: 22px 22px 0 0;
+        padding-bottom: calc(24px + var(--safe-bottom));
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MOBILE STICKY TOP HEADER -->
+<header class="mobile-header">
+  <div class="mobile-brand" onclick="switchView('home')">
+    <div class="brand-icon" style="width:28px;height:28px;border-radius:8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+    </div>
+    Lume
+  </div>
+  <div class="mobile-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="mobileSearchInput" placeholder="Search..." oninput="syncSearch(this.value)" />
+  </div>
+  <button onclick="switchView('activity')" aria-label="Activity" style="padding:4px;">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+  </button>
+</header>
+
+<div class="app">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar-left">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </div>
+      Lume
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-item active" data-nav="home" onclick="switchView('home')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Home
+      </button>
+      <button class="nav-item" data-nav="explore" onclick="switchView('explore')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        Explore
+      </button>
+      <button class="nav-item" data-nav="videos" onclick="switchView('videos')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        Videos
+      </button>
+      <button class="nav-item" data-nav="messages" onclick="switchView('messages')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Messages
+        <span class="nav-badge">3</span>
+      </button>
+      <button class="nav-item" data-nav="activity" onclick="switchView('activity')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Activity
+      </button>
+      <button class="nav-item" data-nav="profile" onclick="switchView('profile')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </button>
+    </nav>
+
+    <button class="btn-create" onclick="openCreateModal()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Create post
+    </button>
+
+    <button class="sidebar-profile" onclick="currentUser ? switchView('profile') : openAuthModal()">
+      <img class="avatar-sm" id="userAvatar" src="" alt="avatar" />
+      <div class="profile-meta">
+        <div class="profile-name" id="userName">Sign in</div>
+        <div class="profile-handle" id="userHandle">@guest</div>
+      </div>
+      <span>•••</span>
+    </button>
+  </aside>
+
+  <!-- CENTER FEED -->
+  <main class="feed-col">
+    <div class="stories-card" id="storiesBar"></div>
+
+    <div class="filter-bar" id="filterBar">
+      <div class="filter-pills">
+        <button class="pill active" data-filter="all" onclick="setFilter('all')">All posts</button>
+        <button class="pill" data-filter="photo" onclick="setFilter('photo')">Photos</button>
+        <button class="pill" data-filter="video" onclick="setFilter('video')">Videos</button>
+      </div>
+      <span class="following-label">Following</span>
+    </div>
+
+    <div id="feedContainer"></div>
+  </main>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside class="sidebar-right">
+    <div class="search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search creators or tags" oninput="syncSearch(this.value)" />
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Messages</span>
+        <button class="panel-link" onclick="switchView('messages')">View all</button>
+      </div>
+      <div id="messagesList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Suggested for you</span>
+      </div>
+      <div id="suggestedList"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <button class="mob-nav-btn active" data-nav="home" onclick="switchView('home')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="mob-nav-btn" data-nav="explore" onclick="switchView('explore')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    <span>Explore</span>
+  </button>
+  <button class="mob-nav-btn" onclick="openCreateModal()" aria-label="Create">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#facc15" stroke="#111" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="6"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+  </button>
+  <button class="mob-nav-btn" data-nav="messages" onclick="switchView('messages')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Chats</span>
+  </button>
+  <button class="mob-nav-btn" data-nav="profile" onclick="switchView('profile')">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profile</span>
+  </button>
+</nav>
+
+<!-- FULL-SCREEN LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="if(event.target === this) closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close full screen">✕</button>
+  <div class="lightbox-content" id="lightboxContent"></div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-backdrop" id="authModal" onclick="if(event.target===this) closeModal('authModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="authTitle">Sign in to Lume</h2>
+      <button onclick="closeModal('authModal')" style="font-size:20px;padding:4px;">✕</button>
+    </div>
+    <div id="loggedOutView">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="authPassword" placeholder="••••••••" />
+      </div>
+      <div class="field" id="usernameField" style="display:none;">
+        <label>Username</label>
+        <input type="text" id="authUsername" placeholder="waibhavroth" />
+      </div>
+      <button class="btn-primary" id="authSubmitBtn" onclick="handleAuthSubmit()">Sign in</button>
+      <button class="btn-secondary" id="authToggleBtn" onclick="toggleAuthMode()">Need an account? Sign up</button>
+    </div>
+    <div id="loggedInView" style="display:none;">
+      <p style="font-size:14px; color:var(--muted); margin-bottom:14px;">Signed in as <strong id="signedInEmail"></strong></p>
+      <button class="btn-primary" onclick="closeModal('authModal'); openEditProfileModal()">Edit profile</button>
+      <button class="btn-secondary" onclick="handleSignOut()">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-backdrop" id="editProfileModal" onclick="if(event.target===this) closeModal('editProfileModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Edit profile</h2>
+      <button onclick="closeModal('editProfileModal')" style="font-size:20px;padding:4px;">✕</button>
+    </div>
+    <div class="avatar-preview-wrap">
+      <img class="avatar-preview" id="editAvatarPreview" src="" alt="Preview" />
+      <div style="flex:1;">
+        <label for="editAvatarFile" class="btn-outline" style="display:inline-block;cursor:pointer;">Change photo</label>
+        <input type="file" id="editAvatarFile" accept="image/*" style="display:none;" onchange="previewAvatar(event)" />
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">JPG, PNG or WebP</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="editFullName" placeholder="Your display name" />
+    </div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="editUsername" placeholder="username" />
+    </div>
+    <div class="field">
+      <label>Bio</label>
+      <textarea id="editBio" rows="3" placeholder="Tell creators about yourself..."></textarea>
+    </div>
+    <button class="btn-primary" id="saveProfileBtn" onclick="handleSaveProfile()">Save changes</button>
+    <button class="btn-secondary" onclick="closeModal('editProfileModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- CREATE POST MODAL -->
+<div class="modal-backdrop" id="createModal" onclick="if(event.target===this) closeModal('createModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Create post</h2>
+      <button onclick="closeModal('createModal')" style="font-size:20px;padding:4px;">✕</button>
+    </div>
+    <div class="field">
+      <label>Photo or Video</label>
+      <input type="file" id="postFile" accept="image/*,video/*" />
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input type="text" id="postLocation" placeholder="e.g. Mumbai, India" />
+    </div>
+    <div class="field">
+      <label>Caption</label>
+      <textarea id="postCaption" rows="3" placeholder="Write a caption..."></textarea>
+    </div>
+    <button class="btn-primary" id="uploadBtn" onclick="handleCreatePost()">Publish post</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // 1. SUPABASE CONFIG (Replace with your project URL & Anon Key)
+  const SUPABASE_URL = 'https://llphceikgdmdjscgbawf.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_mBviFOQpB1HsI2vDyHdUFg_p_vSXcJ1';
+  const isConfigured = SUPABASE_URL.startsWith('http');
+  const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  const imgFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='480'%3E%3Crect width='600' height='480' fill='%23d1d5db'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%236b7280' font-family='Inter,sans-serif' font-size='18'%3Eimg%3C/text%3E%3C/svg%3E";
+  const avatarFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%23d1d5db'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%236b7280' font-family='Inter,sans-serif' font-size='12'%3Eimg%3C/text%3E%3C/svg%3E";
+
+  let currentUser = null;
+  let currentProfile = {
+    full_name: 'Guest User',
+    username: 'guest',
+    bio: 'Creator on Lume',
+    avatar_url: avatarFallback
+  };
+  let currentView = 'home';
+  let currentFilter = 'all';
+  let searchQuery = '';
+  let isSignUpMode = false;
+
+  const stories = [
+    { name: 'Your story', self: true },
+    { name: 'maya.lin' },
+    { name: 'sora.film' },
+    { name: 'elena.r' },
+    { name: 'marcus.v' }
+  ];
+
+  const messages = [
+    { handle: '@sora.film', text: 'Sent you a video clip • 4m', unread: true },
+    { handle: '@maya.lin', text: 'Where did you shoot that? ...', unread: true },
+    { handle: '@marcus.v', text: "Let's shoot this weekend • 2h", unread: false }
+  ];
+
+  const suggested = [
+    { handle: 'marcus.v', bio: 'Street & portraits' },
+    { handle: 'elena.r', bio: '35mm & studio' }
+  ];
+
+  let posts = [
+    {
+      id: '1',
+      user_id: null,
+      username: 'maya.lin',
+      avatar_url: avatarFallback,
+      location: 'Shibuya, Tokyo',
+      time: '24m',
+      type: 'photo',
+      media_url: imgFallback,
+      likes: 1482,
+      caption: 'Afternoon geometry along the yellow wall. Caught the shadow line right before sunset.',
+      comments: [],
+      commentsCount: 0,
+      liked: false,
+      saved: false
+    },
+    {
+      id: '2',
+      user_id: null,
+      username: 'sora.film',
+      avatar_url: avatarFallback,
+      location: 'Osaka Plaza',
+      time: '1h',
+      type: 'video',
+      duration: '0:18',
+      media_url: imgFallback,
+      likes: 2910,
+      caption: 'Cleanest kickflip down the five-stair all week. Shot at 60fps on the new rig.',
+      comments: [],
+      commentsCount: 0,
+      liked: false,
+      saved: false
+    },
+    {
+      id: '3',
+      user_id: null,
+      username: 'elena.r',
+      avatar_url: avatarFallback,
+      location: 'Studio 4B',
+      time: '3h',
+      type: 'photo',
+      media_url: imgFallback,
+      likes: 845,
+      caption: "Morning desk check before editing today's roll.",
+      comments: [],
+      commentsCount: 0,
+      liked: false,
+      saved: false
+    }
+  ];
+
+  // FULL-SCREEN LIGHTBOX
+  function openLightbox(postId) {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    const lb = document.getElementById('lightbox');
+    const content = document.getElementById('lightboxContent');
+
+    const isRealVideo = post.type === 'video' && post.media_url !== imgFallback;
+    const mediaHtml = isRealVideo
+      ? `<video class="lightbox-media" src="${post.media_url}" controls autoplay playsinline></video>`
+      : `<img class="lightbox-media" src="${post.media_url}" alt="${post.caption || ''}" />`;
+
+    content.innerHTML = `
+      ${mediaHtml}
+      <div class="lightbox-caption">
+        <strong>@${post.username}</strong>${post.caption || ''}
+      </div>
+    `;
+
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById('lightbox');
+    const video = lb.querySelector('video');
+    if (video) {
+      video.pause();
+      video.src = '';
+    }
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // SEARCH SYNC
+  function syncSearch(val) {
+    searchQuery = val.toLowerCase();
+    const d = document.getElementById('searchInput');
+    const m = document.getElementById('mobileSearchInput');
+    if (d && d.value !== val) d.value = val;
+    if (m && m.value !== val) m.value = val;
+    if (currentView !== 'home' && currentView !== 'videos') switchView('home');
+    else renderFeed();
+  }
+
+  // REALTIME SUBSCRIPTION
+  function setupRealtime() {
+    if (!sb) return;
+    sb.channel('lume-live-feed')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => fetchPosts())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, () => fetchPosts())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => fetchPosts())
+      .subscribe();
+  }
+
+  // INIT
+  async function init() {
+    document.getElementById('userAvatar').src = avatarFallback;
+    renderStories();
+    renderSidebars();
+
+    if (sb) {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        currentUser = session.user;
+        await loadUserProfile(session.user);
+      }
+      sb.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser) await loadUserProfile(currentUser);
+        else resetProfileUI();
+        await fetchPosts();
+      });
+      await fetchPosts();
+      setupRealtime();
+    } else {
+      renderFeed();
+    }
+  }
+
+  async function loadUserProfile(user) {
+    const fallbackName = user.email.split('@')[0];
+    currentProfile = {
+      full_name: fallbackName,
+      username: fallbackName,
+      bio: 'Creator on Lume',
+      avatar_url: avatarFallback
+    };
+
+    if (sb) {
+      const { data } = await sb.from('profiles').select('*').eq('id', user.id).single();
+      if (data) {
+        currentProfile = {
+          full_name: data.full_name || data.username || fallbackName,
+          username: data.username || fallbackName,
+          bio: data.bio || 'Creator on Lume',
+          avatar_url: data.avatar_url || avatarFallback
+        };
+      }
+    }
+    applyProfileUI();
+  }
+
+  function applyProfileUI() {
+    document.getElementById('loggedOutView').style.display = currentUser ? 'none' : 'block';
+    document.getElementById('loggedInView').style.display = currentUser ? 'block' : 'none';
+
+    if (currentUser) {
+      document.getElementById('signedInEmail').textContent = currentUser.email;
+      document.getElementById('userName').textContent = currentProfile.full_name;
+      document.getElementById('userHandle').textContent = '@' + currentProfile.username;
+      document.getElementById('userAvatar').src = currentProfile.avatar_url || avatarFallback;
+    } else {
+      resetProfileUI();
+    }
+    renderStories();
+    if (currentView === 'profile') switchView('profile');
+  }
+
+  function resetProfileUI() {
+    currentProfile = { full_name: 'Guest User', username: 'guest', bio: 'Creator on Lume', avatar_url: avatarFallback };
+    document.getElementById('loggedOutView').style.display = 'block';
+    document.getElementById('loggedInView').style.display = 'none';
+    document.getElementById('userName').textContent = 'Sign in';
+    document.getElementById('userHandle').textContent = '@guest';
+    document.getElementById('userAvatar').src = avatarFallback;
+    renderStories();
+    if (currentView === 'profile') switchView('profile');
+  }
+
+  // NAVIGATION
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.nav-item, .mob-nav-btn').forEach(btn => {
+      if (btn.dataset.nav) btn.classList.toggle('active', btn.dataset.nav === view);
+    });
+
+    const container = document.getElementById('feedContainer');
+    const storiesCard = document.getElementById('storiesBar');
+    const filterBar = document.getElementById('filterBar');
+
+    const isFeed = view === 'home' || view === 'videos';
+    storiesCard.style.display = isFeed ? 'flex' : 'none';
+    filterBar.style.display = isFeed ? 'flex' : 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (view === 'home') {
+      setFilter('all');
+    } else if (view === 'videos') {
+      setFilter('video');
+    } else if (view === 'explore') {
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Explore</span></div>
+          <div class="explore-grid">
+            ${posts.map(p => `
+              <div class="explore-tile" onclick="openLightbox('${p.id}')">
+                ${p.type === 'video' && p.media_url !== imgFallback
+                  ? `<video src="${p.media_url}" muted playsinline></video>`
+                  : `<img src="${p.media_url}" alt="">`}
+                ${p.type === 'video' ? `<div class="tile-video-icon">▶</div>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>`;
+    } else if (view === 'messages') {
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Messages</span></div>
+          ${messages.map(m => `
+            <div class="list-item" style="border-bottom:1px solid #f3f4f6;padding:12px 0;">
+              <img class="avatar-sm" src="${avatarFallback}" />
+              <div class="list-meta">
+                <div class="list-name">${m.handle}</div>
+                <div class="list-sub">${m.text}</div>
+              </div>
+              ${m.unread ? '<span class="unread-dot"></span>' : ''}
+            </div>`).join('')}
+        </div>`;
+    } else if (view === 'activity') {
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Activity</span></div>
+          <div class="list-item"><div class="list-meta"><div class="list-name">maya.lin</div><div class="list-sub">liked your post • 12m</div></div></div>
+          <div class="list-item"><div class="list-meta"><div class="list-name">sora.film</div><div class="list-sub">started following you • 1h</div></div></div>
+        </div>`;
+    } else if (view === 'profile') {
+      const myPosts = posts.filter(p => (currentUser && p.user_id === currentUser.id) || p.username === currentProfile.username);
+      container.innerHTML = `
+        <div class="profile-header">
+          <img class="profile-avatar-lg" src="${currentProfile.avatar_url || avatarFallback}" alt="Profile" />
+          <div class="profile-info">
+            <div class="profile-display">${currentUser ? currentProfile.full_name : 'Sign in to Lume'}</div>
+            <div class="profile-sub">${currentUser ? '@' + currentProfile.username : '@guest'} • ${myPosts.length} posts</div>
+            <div class="profile-bio">${currentUser ? currentProfile.bio : 'Log in to edit your profile and share photos or videos.'}</div>
+            <div class="profile-actions">
+              ${currentUser
+                ? `<button class="btn-follow" onclick="openEditProfileModal()">Edit profile</button>
+                   <button class="btn-outline" onclick="handleSignOut()">Sign out</button>`
+                : `<button class="btn-follow" onclick="openAuthModal()">Sign in / Sign up</button>`}
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Your posts</span></div>
+          <div class="explore-grid">
+            ${myPosts.length
+              ? myPosts.map(p => `
+                <div class="explore-tile" onclick="openLightbox('${p.id}')">
+                  ${p.type === 'video' && p.media_url !== imgFallback
+                    ? `<video src="${p.media_url}" muted playsinline></video>`
+                    : `<img src="${p.media_url}" alt="">`}
+                  ${p.type === 'video' ? `<div class="tile-video-icon">▶</div>` : ''}
+                </div>`).join('')
+              : `<div style="grid-column:1/-1;color:var(--muted);padding:24px;text-align:center;">No posts yet. Tap + to upload!</div>`}
+          </div>
+        </div>`;
+    }
+  }
+
+  // EDIT PROFILE
+  function openEditProfileModal() {
+    if (!currentUser) {
+      showToast('Please sign in first');
+      return openAuthModal();
+    }
+    document.getElementById('editFullName').value = currentProfile.full_name || '';
+    document.getElementById('editUsername').value = currentProfile.username || '';
+    document.getElementById('editBio').value = currentProfile.bio || '';
+    document.getElementById('editAvatarPreview').src = currentProfile.avatar_url || avatarFallback;
+    document.getElementById('editAvatarFile').value = '';
+    document.getElementById('editProfileModal').classList.add('open');
+  }
+
+  function previewAvatar(event) {
+    const file = event.target.files[0];
+    if (file) document.getElementById('editAvatarPreview').src = URL.createObjectURL(file);
+  }
+
+  async function handleSaveProfile() {
+    const full_name = document.getElementById('editFullName').value.trim();
+    const username = document.getElementById('editUsername').value.trim().replace(/^@/, '');
+    const bio = document.getElementById('editBio').value.trim();
+    const file = document.getElementById('editAvatarFile').files[0];
+
+    if (!username) return showToast('Username cannot be empty');
+
+    const btn = document.getElementById('saveProfileBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    let avatar_url = currentProfile.avatar_url;
+
+    if (sb && currentUser) {
+      if (file) {
+        const ext = file.name.split('.').pop();
+        const path = `avatars/${currentUser.id}/${Date.now()}.${ext}`;
+        const { error: uploadError } = await sb.storage.from('lume-media').upload(path, file, { upsert: true });
+        if (uploadError) {
+          showToast('Avatar upload failed: ' + uploadError.message);
+          btn.disabled = false;
+          btn.textContent = 'Save changes';
+          return;
+        }
+        const { data: { publicUrl } } = sb.storage.from('lume-media').getPublicUrl(path);
+        avatar_url = publicUrl;
+      }
+
+      const { error } = await sb.from('profiles').upsert({
+        id: currentUser.id,
+        full_name: full_name || username,
+        username,
+        bio,
+        avatar_url: avatar_url === avatarFallback ? null : avatar_url
+      });
+
+      if (error) {
+        showToast(error.message);
+        btn.disabled = false;
+        btn.textContent = 'Save changes';
+        return;
+      }
+    } else if (file) {
+      avatar_url = URL.createObjectURL(file);
+    }
+
+    currentProfile = { full_name: full_name || username, username, bio, avatar_url };
+    applyProfileUI();
+    closeModal('editProfileModal');
+    showToast('Profile updated!');
+    btn.disabled = false;
+    btn.textContent = 'Save changes';
+  }
+
+  // STORIES & SIDEBARS
+  function renderStories() {
+    document.getElementById('storiesBar').innerHTML = stories.map(s => `
+      <button class="story" onclick="${s.self ? 'openCreateModal()' : `showToast('Viewing ${s.name}')`}">
+        <div class="story-ring ${s.self ? 'self' : ''}">
+          <img src="${s.self ? (currentProfile.avatar_url || avatarFallback) : avatarFallback}" alt="${s.name}" />
+          ${s.self ? '<span class="story-plus">+</span>' : ''}
+        </div>
+        <span class="story-name">${s.name}</span>
+      </button>
+    `).join('');
+  }
+
+  function renderSidebars() {
+    document.getElementById('messagesList').innerHTML = messages.map(m => `
+      <div class="list-item">
+        <img class="avatar-sm" src="${avatarFallback}" alt="${m.handle}" />
+        <div class="list-meta">
+          <div class="list-name">${m.handle}</div>
+          <div class="list-sub">${m.text}</div>
+        </div>
+        ${m.unread ? '<span class="unread-dot"></span>' : ''}
+      </div>
+    `).join('');
+
+    document.getElementById('suggestedList').innerHTML = suggested.map(s => `
+      <div class="list-item">
+        <img class="avatar-sm" src="${avatarFallback}" alt="${s.handle}" />
+        <div class="list-meta">
+          <div class="list-name">${s.handle}</div>
+          <div class="list-sub">${s.bio}</div>
+        </div>
+        <button class="btn-follow" onclick="this.classList.toggle('following'); this.textContent = this.classList.contains('following') ? 'Following' : 'Follow'">Follow</button>
+      </div>
+    `).join('');
+  }
+
+  // FETCH POSTS WITH REAL LIKES & COMMENTS
+  async function fetchPosts() {
+    if (!sb) return renderFeed();
+
+    const { data, error } = await sb
+      .from('posts')
+      .select(`
+        *,
+        profiles(username, avatar_url),
+        likes(user_id),
+        comments(id, body, created_at, profiles(username))
+      `)
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      posts = data.map(p => {
+        const likesArr = p.likes || [];
+        const commentsArr = (p.comments || []).sort(
+          (a, b) => new Date(a.created_at) - new Date(b.created_at)
+        );
+        return {
+          id: p.id,
+          user_id: p.user_id,
+          username: p.profiles?.username || 'creator',
+          avatar_url: p.profiles?.avatar_url || avatarFallback,
+          location: p.location || 'Lume',
+          time: timeAgo(p.created_at),
+          type: p.media_type,
+          duration: p.video_duration || '0:15',
+          media_url: p.media_url,
+          likes: likesArr.length,
+          liked: currentUser ? likesArr.some(l => l.user_id === currentUser.id) : false,
+          comments: commentsArr,
+          commentsCount: commentsArr.length,
+          caption: p.caption || '',
+          saved: false
+        };
+      });
+    }
+
+    if (currentView === 'home' || currentView === 'videos') renderFeed();
+    else if (currentView === 'profile' || currentView === 'explore') switchView(currentView);
+  }
+
+  // RENDER FEED
+  function renderFeed() {
+    const filtered = posts.filter(p => {
+      const matchType = currentFilter === 'all' || p.type === currentFilter;
+      const matchQuery = !searchQuery || p.username.toLowerCase().includes(searchQuery) || p.caption.toLowerCase().includes(searchQuery);
+      return matchType && matchQuery;
+    });
+
+    const container = document.getElementById('feedContainer');
+    if (!filtered.length) {
+      container.innerHTML = `<div class="panel" style="text-align:center;color:var(--muted);">No posts found.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(p => {
+      const isOwner = currentUser && p.user_id === currentUser.id;
+      const commentsHtml = (p.comments || []).map(c => `
+        <div class="comment-item">
+          <strong>${c.profiles?.username || 'user'}</strong>${c.body}
+        </div>
+      `).join('');
+
+      return `
+      <article class="post-card">
+        <div class="post-header">
+          <div class="post-author">
+            <div class="post-avatar-ring">
+              <img src="${p.avatar_url || avatarFallback}" alt="${p.username}" />
+            </div>
+            <div>
+              <div class="author-name">${p.username}</div>
+              <div class="author-sub">${p.location} • ${p.time}</div>
+            </div>
+          </div>
+          ${isOwner
+            ? `<button class="btn-delete-post" onclick="deletePost('${p.id}')">Delete</button>`
+            : `<button onclick="showToast('Post options')" style="padding:4px 8px;">•••</button>`}
+        </div>
+
+        <div class="post-media" onclick="openLightbox('${p.id}')">
+          ${p.type === 'video' && p.media_url !== imgFallback
+            ? `<video src="${p.media_url}" muted playsinline></video>`
+            : `<img src="${p.media_url}" alt="${p.caption}" loading="lazy" />`}
+          ${p.type === 'video' ? `
+            <div class="video-badge"><span class="video-dot"></span>VIDEO • ${p.duration}</div>
+            <div class="play-overlay">
+              <div class="play-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#111"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="post-actions">
+          <div class="action-left">
+            <button class="icon-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike('${p.id}')" aria-label="Like">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="this.closest('.post-card').querySelector('.comment-form input').focus()" aria-label="Comment">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="showToast('Link copied!')" aria-label="Share">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+          <button class="icon-btn ${p.saved ? 'saved' : ''}" onclick="toggleSave('${p.id}')" aria-label="Bookmark">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+
+        <div class="post-body">
+          <div class="likes-count">${p.likes.toLocaleString()} likes</div>
+          <div class="caption"><strong>${p.username}</strong>${p.caption}</div>
+          ${commentsHtml ? `<div class="comments-list">${commentsHtml}</div>` : ''}
+        </div>
+
+        <form class="comment-form" onsubmit="addComment(event, '${p.id}')">
+          <input type="text" placeholder="Add a comment..." required />
+          <button class="comment-post-btn" type="submit">Post</button>
+        </form>
+      </article>
+    `;
+    }).join('');
+  }
+
+  function setFilter(type) {
+    currentFilter = type;
+    document.querySelectorAll('.pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === type);
+    });
+    renderFeed();
+  }
+
+  async function toggleLike(id) {
+    if (sb && !currentUser) {
+      showToast('Sign in to like posts');
+      return openAuthModal();
+    }
+
+    const post = posts.find(p => p.id === id);
+    if (!post) return;
+
+    const wasLiked = post.liked;
+    post.liked = !wasLiked;
+    post.likes += post.liked ? 1 : -1;
+    renderFeed();
+
+    if (sb && currentUser) {
+      const { error } = post.liked
+        ? await sb.from('likes').insert({ post_id: id, user_id: currentUser.id })
+        : await sb.from('likes').delete().match({ post_id: id, user_id: currentUser.id });
+
+      if (error) {
+        post.liked = wasLiked;
+        post.likes += wasLiked ? 1 : -1;
+        renderFeed();
+        showToast('Like failed: ' + error.message);
+      }
+    }
+  }
+
+  function toggleSave(id) {
+    const post = posts.find(p => p.id === id);
+    if (!post) return;
+    post.saved = !post.saved;
+    showToast(post.saved ? 'Saved to bookmarks' : 'Removed from bookmarks');
+    renderFeed();
+  }
+
+  async function addComment(e, postId) {
+    e.preventDefault();
+    if (sb && !currentUser) {
+      showToast('Sign in to comment');
+      return openAuthModal();
+    }
+
+    const input = e.target.querySelector('input');
+    const body = input.value.trim();
+    if (!body) return;
+
+    input.disabled = true;
+    if (sb && currentUser) {
+      const { error } = await sb.from('comments').insert({
+        post_id: postId,
+        user_id: currentUser.id,
+        body
+      });
+      if (error) {
+        showToast('Comment failed: ' + error.message);
+        input.disabled = false;
+        return;
+      }
+    } else {
+      const post = posts.find(p => p.id === postId);
+      if (post) {
+        post.comments.push({ body, profiles: { username: currentProfile.username } });
+        post.commentsCount = post.comments.length;
+        renderFeed();
+      }
+    }
+
+    input.value = '';
+    input.disabled = false;
+    showToast('Comment posted');
+  }
+
+  async function deletePost(id) {
+    if (!confirm('Delete this post?')) return;
+    if (sb && currentUser) {
+      const { error } = await sb.from('posts').delete().eq('id', id).eq('user_id', currentUser.id);
+      if (error) return showToast('Delete failed: ' + error.message);
+    }
+    posts = posts.filter(p => p.id !== id);
+    showToast('Post deleted');
+    renderFeed();
+  }
+
+  // AUTH
+  function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
+  function openCreateModal() {
+    if (sb && !currentUser) {
+      showToast('Please sign in to create a post');
+      return openAuthModal();
+    }
+    document.getElementById('createModal').classList.add('open');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function toggleAuthMode() {
+    isSignUpMode = !isSignUpMode;
+    document.getElementById('authTitle').textContent = isSignUpMode ? 'Create Lume account' : 'Sign in to Lume';
+    document.getElementById('authSubmitBtn').textContent = isSignUpMode ? 'Sign up' : 'Sign in';
+    document.getElementById('authToggleBtn').textContent = isSignUpMode ? 'Already have an account? Sign in' : 'Need an account? Sign up';
+    document.getElementById('usernameField').style.display = isSignUpMode ? 'block' : 'none';
+  }
+
+  async function handleAuthSubmit() {
+    if (!sb) return showToast('Add your Supabase URL & Key first');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const username = document.getElementById('authUsername').value.trim() || email.split('@')[0];
+
+    const btn = document.getElementById('authSubmitBtn');
+    btn.disabled = true;
+
+    if (isSignUpMode) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) showToast(error.message);
+      else if (data.user) {
+        await sb.from('profiles').upsert({ id: data.user.id, username, full_name: username });
+        showToast('Account created!');
+        closeModal('authModal');
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) showToast(error.message);
+      else {
+        showToast('Welcome back!');
+        closeModal('authModal');
+      }
+    }
+    btn.disabled = false;
+  }
+
+  async function handleSignOut() {
+    if (sb) await sb.auth.signOut();
+    currentUser = null;
+    resetProfileUI();
+    closeModal('authModal');
+    showToast('Signed out');
+  }
+
+  // HARDENED POST UPLOAD
+  async function handleCreatePost() {
+    const file = document.getElementById('postFile').files[0];
+    const location = document.getElementById('postLocation').value.trim() || 'Unknown';
+    const caption = document.getElementById('postCaption').value.trim();
+
+    if (!file) return showToast('Select a photo or video');
+    const isVideo = file.type.startsWith('video/');
+
+    if (!sb) {
+      posts.unshift({
+        id: Date.now().toString(),
+        user_id: currentUser?.id || 'demo',
+        username: currentProfile.username,
+        avatar_url: currentProfile.avatar_url,
+        location,
+        time: 'Just now',
+        type: isVideo ? 'video' : 'photo',
+        duration: '0:12',
+        media_url: URL.createObjectURL(file),
+        likes: 0,
+        comments: [],
+        commentsCount: 0,
+        caption,
+        liked: false,
+        saved: false
+      });
+      document.getElementById('postFile').value = '';
+      document.getElementById('postCaption').value = '';
+      document.getElementById('postLocation').value = '';
+      closeModal('createModal');
+      switchView('home');
+      return showToast('Preview post added (demo mode)');
+    }
+
+    if (!currentUser) {
+      showToast('Please sign in first');
+      return openAuthModal();
+    }
+
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.textContent = 'Uploading...';
+
+    await sb.from('profiles').upsert({
+      id: currentUser.id,
+      username: currentProfile.username || currentUser.email.split('@')[0],
+      full_name: currentProfile.full_name || currentUser.email.split('@')[0]
+    });
+
+    const ext = file.name.split('.').pop();
+    const safePath = `${currentUser.id}/${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await sb.storage
+      .from('lume-media')
+      .upload(safePath, file, { cacheControl: '3600', upsert: false });
+
+    if (uploadError) {
+      showToast('Upload failed: ' + uploadError.message);
+    } else {
+      const { data: { publicUrl } } = sb.storage.from('lume-media').getPublicUrl(safePath);
+
+      const { error: insertError } = await sb.from('posts').insert({
+        user_id: currentUser.id,
+        media_url: publicUrl,
+        media_type: isVideo ? 'video' : 'photo',
+        location,
+        caption
+      });
+
+      if (insertError) {
+        showToast('Post save failed: ' + insertError.message);
+      } else {
+        showToast('Post published!');
+        document.getElementById('postFile').value = '';
+        document.getElementById('postCaption').value = '';
+        document.getElementById('postLocation').value = '';
+        closeModal('createModal');
+        await fetchPosts();
+      }
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Publish post';
+  }
+
+  // UTILS
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function timeAgo(iso) {
+    const mins = Math.floor((Date.now() - new Date(iso)) / 60000);
+    if (mins < 60) return `${Math.max(1, mins)}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
+  }
+
+  init();
+</script>
+</body>
+</html>
